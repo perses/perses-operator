@@ -89,6 +89,7 @@ Tests are under `test/e2e/` following the [kuttl convention](https://github.com/
 ```text
 test/e2e/
 ├── kuttl-test.yaml
+├── cross-namespace-secrets/ # Reject Secret references outside the resource's namespace
 ├── dashboard-api-drift/    # Recreate dashboard deleted from Perses API (periodic sync)
 ├── dashboard-tags/         # Dashboard tag annotation sync
 ├── encryption-key-replay/  # Credential recovery after key changes and API-secret deletion

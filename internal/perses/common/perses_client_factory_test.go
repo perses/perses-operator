@@ -1409,3 +1409,42 @@ func TestIsPodReady(t *testing.T) {
 		})
 	}
 }
+
+// A Perses CR must not make the operator read a CA or client certificate
+// from another namespace.
+func TestBuildClientTLSRejectsSecretInAnotherNamespace(t *testing.T) {
+	ctx := context.Background()
+
+	k8sSecret := &corev1.Secret{
+		ObjectMeta: metav1.ObjectMeta{Name: "cloud-credentials", Namespace: "kube-system"},
+		Data: map[string][]byte{
+			"key": []byte("cluster-secret"),
+		},
+	}
+	reader := fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(k8sSecret).Build()
+
+	perses := persesv1alpha2.Perses{
+		ObjectMeta: metav1.ObjectMeta{Name: "perses", Namespace: "perses-system", Generation: 1},
+		Spec: persesv1alpha2.PersesSpec{
+			ContainerPort: ptr.To(int32(8080)),
+			Client: &persesv1alpha2.Client{
+				TLS: &persesv1alpha2.TLS{
+					Enable: ptr.To(true),
+					CaCert: &persesv1alpha2.Certificate{
+						SecretSource: persesv1alpha2.SecretSource{
+							Type:      persesv1alpha2.SecretSourceTypeSecret,
+							Name:      ptr.To("cloud-credentials"),
+							Namespace: ptr.To("kube-system"),
+						},
+						CertPath: "key",
+					},
+				},
+			},
+		},
+	}
+
+	factory := NewWithConfig()
+	client, err := factory.buildClient(ctx, reader, perses)
+	require.ErrorContains(t, err, "cross-namespace")
+	assert.Nil(t, client)
+}

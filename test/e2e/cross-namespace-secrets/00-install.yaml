@@ -1,0 +1,42 @@
+# A Secret in a namespace the test tenant does not own. The operator can read
+# Secrets cluster-wide, so it must refuse references to this one from
+# namespaced resources in the test namespace.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: perses-test-secret-owner
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: owner-credentials
+  namespace: perses-test-secret-owner
+stringData:
+  password: owner-only-password
+  ca.crt: owner-only-ca
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: tenant-credentials
+stringData:
+  password: tenant-password
+---
+apiVersion: perses.dev/v1alpha2
+kind: Perses
+metadata:
+  name: perses-xns
+  labels:
+    test.perses.dev/instance: cross-namespace-secrets
+spec:
+  containerPort: 8080
+  storage:
+    emptyDir: {}
+  config:
+    database:
+      file:
+        folder: /perses
+        extension: yaml
+  resources:
+    requests:
+      memory: 128Mi

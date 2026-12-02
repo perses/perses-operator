@@ -1,0 +1,10 @@
+apiVersion: kuttl.dev/v1beta1
+kind: TestStep
+commands:
+  # Delete perses-xns-tls first: deletions are cleaned up from every Perses
+  # instance, and the operator cannot build a client for this one.
+  - command: kubectl delete perses perses-xns-tls -n $NAMESPACE --ignore-not-found
+  - command: kubectl delete persesdashboard xns-tls-dashboard -n $NAMESPACE --ignore-not-found
+  - command: kubectl delete persesdatasource own-namespace-ds cross-namespace-ds -n $NAMESPACE --ignore-not-found
+  - command: kubectl delete perses perses-xns -n $NAMESPACE --ignore-not-found
+  - command: kubectl delete namespace perses-test-secret-owner --ignore-not-found
