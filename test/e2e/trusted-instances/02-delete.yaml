@@ -1,0 +1,11 @@
+apiVersion: kuttl.dev/v1beta1
+kind: TestStep
+commands:
+  # Delete perses-k8s-auth first: the operator cannot build a client for it,
+  # so datasource cleanup in this namespace would keep retrying.
+  - command: kubectl delete perses perses-k8s-auth -n $NAMESPACE --ignore-not-found
+  - command: kubectl delete persesdatasource k8s-auth-ds -n $NAMESPACE --ignore-not-found
+  - command: kubectl delete persesdatasource tenant-b-ds -n perses-test-trust-b --ignore-not-found
+  - command: kubectl delete perses perses-a -n $NAMESPACE --ignore-not-found
+  - command: kubectl delete perses perses-b -n perses-test-trust-b --ignore-not-found
+  - command: kubectl delete namespace perses-test-trust-b --ignore-not-found

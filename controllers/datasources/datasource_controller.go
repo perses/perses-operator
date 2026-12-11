@@ -70,6 +70,12 @@ func (r *PersesDatasourceReconciler) reconcileDatasourcesInAllInstances(ctx cont
 		return r.setStatusToDegraded(ctx, req, res, persescommon.ReasonMissingPerses, err)
 	}
 
+	var skipped []string
+	persesInstances.Items, skipped = r.InstanceTrust.Filter(persesInstances.Items, datasource.Namespace)
+	if len(skipped) > 0 {
+		dlog.Debugf("Skipping Perses instances not trusted to receive resources from other namespaces: %v", skipped)
+	}
+
 	if len(persesInstances.Items) == 0 {
 		dlog.Info("No Perses instances found, requeue in 1 minute")
 		return r.setStatusToDegraded(ctx, req, &ctrl.Result{RequeueAfter: time.Minute}, persescommon.ReasonMissingPerses, fmt.Errorf("no Perses instances found matching the label selector"))
@@ -426,6 +432,12 @@ func (r *PersesDatasourceReconciler) deleteDatasourceInAllInstances(ctx context.
 	if err != nil {
 		dlog.WithError(err).Error("Failed to get perses instances")
 		return subreconciler.RequeueWithError(err)
+	}
+
+	var skipped []string
+	persesInstances.Items, skipped = r.InstanceTrust.Filter(persesInstances.Items, datasourceNamespace)
+	if len(skipped) > 0 {
+		dlog.Debugf("Skipping Perses instances not trusted to receive resources from other namespaces: %v", skipped)
 	}
 
 	if len(persesInstances.Items) == 0 {

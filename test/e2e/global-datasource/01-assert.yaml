@@ -6,5 +6,13 @@ apiVersion: apps/v1
 kind: StatefulSet
 metadata:
   name: perses-gds-test
+  namespace: perses-operator-system
+status:
+  readyReplicas: 1
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: perses-gds-untrusted
 status:
   readyReplicas: 1

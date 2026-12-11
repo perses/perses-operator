@@ -1,11 +1,7 @@
 apiVersion: kuttl.dev/v1beta1
 kind: TestStep
-delete:
-  - apiVersion: perses.dev/v1alpha2
-    kind: PersesGlobalDatasource
-    metadata:
-      name: e2e-global-datasource
-  - apiVersion: perses.dev/v1alpha2
-    kind: Perses
-    metadata:
-      name: perses-gds-test
+# kuttl's delete list ignores metadata.namespace, so delete explicitly.
+commands:
+  - command: kubectl delete persesglobaldatasource e2e-global-datasource --ignore-not-found
+  - command: kubectl delete perses perses-gds-test -n perses-operator-system --ignore-not-found
+  - command: kubectl delete perses perses-gds-untrusted -n $NAMESPACE --ignore-not-found

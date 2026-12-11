@@ -70,6 +70,12 @@ func (r *PersesDashboardReconciler) reconcileDashboardInAllInstances(ctx context
 		return r.setStatusToDegraded(ctx, req, res, common.ReasonMissingPerses, err)
 	}
 
+	var skipped []string
+	persesInstances.Items, skipped = r.InstanceTrust.Filter(persesInstances.Items, dashboard.Namespace)
+	if len(skipped) > 0 {
+		dlog.Debugf("Skipping Perses instances not trusted to receive resources from other namespaces: %v", skipped)
+	}
+
 	if len(persesInstances.Items) == 0 {
 		dlog.Info("No Perses instances found, retrying in 1 minute")
 		return r.setStatusToDegraded(ctx, req, &ctrl.Result{RequeueAfter: time.Minute}, common.ReasonMissingPerses, fmt.Errorf("no Perses instances found matching the label selector"))
@@ -211,6 +217,12 @@ func (r *PersesDashboardReconciler) deleteDashboardInAllInstances(ctx context.Co
 	if err != nil {
 		dlog.WithError(err).Error("Failed to get perses instances")
 		return subreconciler.RequeueWithError(err)
+	}
+
+	var skipped []string
+	persesInstances.Items, skipped = r.InstanceTrust.Filter(persesInstances.Items, dashbboardNamespace)
+	if len(skipped) > 0 {
+		dlog.Debugf("Skipping Perses instances not trusted to receive resources from other namespaces: %v", skipped)
 	}
 
 	if len(persesInstances.Items) == 0 {

@@ -1,0 +1,30 @@
+apiVersion: kuttl.dev/v1beta1
+kind: TestAssert
+timeout: 120
+commands:
+  - script: kubectl get persesdatasource k8s-auth-ds -n "$NAMESPACE" -o jsonpath='{.status.conditions[?(@.type=="Degraded")].reason}' | grep -qx PersesConnectionFailed
+  - script: kubectl get persesdatasource k8s-auth-ds -n "$NAMESPACE" -o jsonpath='{.status.conditions[?(@.type=="Degraded")].message}' | grep -q 'kubernetesAuth is not allowed'
+  - script: kubectl get persesdatasource tenant-b-ds -n perses-test-trust-b -o jsonpath='{.status.conditions[?(@.type=="Available")].reason}' | grep -qx Reconciled
+  - script: |
+      set -eu
+      kubectl port-forward -n perses-test-trust-b svc/perses-b 18094:8080 &
+      PF_PID=$!
+      trap 'kill "$PF_PID" 2>/dev/null || true' EXIT
+      sleep 3
+      curl -sf --max-time 5 http://localhost:18094/api/v1/projects/perses-test-trust-b/datasources/tenant-b-ds >/dev/null || {
+        echo "FAIL: tenant-b-ds not synced to the Perses instance in its own namespace"
+        exit 1
+      }
+  - script: |
+      set -eu
+      kubectl port-forward -n "$NAMESPACE" svc/perses-a 18095:8080 &
+      PF_PID=$!
+      trap 'kill "$PF_PID" 2>/dev/null || true' EXIT
+      sleep 3
+      # The project is only created when a resource from that namespace is synced.
+      CODE=$(curl -s --max-time 5 -o /dev/null -w '%{http_code}' http://localhost:18095/api/v1/projects/perses-test-trust-b)
+      test "$CODE" = 404 || {
+        echo "FAIL: expected 404 for project perses-test-trust-b in another namespace's Perses, got $CODE"
+        exit 1
+      }
+      echo "tenant-b-ds was not synced to another namespace's Perses instance"

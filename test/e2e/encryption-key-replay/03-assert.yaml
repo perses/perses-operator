@@ -4,16 +4,17 @@ timeout: 300
 commands:
   - script: |
       set -eu
+      INSTANCE_NAMESPACE=perses-operator-system
       # Wait for the new template before checking rollout status.
       for i in $(seq 1 40); do
-        if kubectl get statefulset -n "$NAMESPACE" perses-replay -o jsonpath='{.spec.template.spec.volumes}' | grep -q explicit-replay-key; then
+        if kubectl get statefulset -n "$INSTANCE_NAMESPACE" perses-replay -o jsonpath='{.spec.template.spec.volumes}' | grep -q explicit-replay-key; then
           break
         fi
         sleep 3
       done
-      kubectl get statefulset -n "$NAMESPACE" perses-replay -o jsonpath='{.spec.template.spec.volumes}' | grep -q explicit-replay-key
-      kubectl rollout status -n "$NAMESPACE" statefulset/perses-replay --timeout=120s
-      kubectl port-forward -n "$NAMESPACE" svc/perses-replay 18096:8080 &
+      kubectl get statefulset -n "$INSTANCE_NAMESPACE" perses-replay -o jsonpath='{.spec.template.spec.volumes}' | grep -q explicit-replay-key
+      kubectl rollout status -n "$INSTANCE_NAMESPACE" statefulset/perses-replay --timeout=120s
+      kubectl port-forward -n "$INSTANCE_NAMESPACE" svc/perses-replay 18096:8080 &
       PF_PID=$!
       trap 'kill "$PF_PID" 2>/dev/null || true' EXIT
 
@@ -40,4 +41,4 @@ commands:
       test "$(kubectl get persesdatasource -n "$NAMESPACE" replay-project -o jsonpath='{.metadata.generation}')" = "$(kubectl get configmap -n "$NAMESPACE" replay-generations -o jsonpath='{.data.project}')"
       test "$(kubectl get persesglobaldatasource replay-global -o jsonpath='{.metadata.generation}')" = "$(kubectl get configmap -n "$NAMESPACE" replay-generations -o jsonpath='{.data.global}')"
 
-      kubectl get secret -n "$NAMESPACE" perses-replay-encryption-key -o name
+      kubectl get secret -n "$INSTANCE_NAMESPACE" perses-replay-encryption-key -o name

@@ -86,6 +86,7 @@ func main() {
 	var tlsConfigureOperands bool
 	var resourceSyncInterval time.Duration
 	var secretFileAllowedDirsFlag string
+	var trustedInstanceNamespaces string
 
 	flag.StringVar(&metricsAddr, "metrics-bind-address", ":8082", "The address the metric endpoint binds to.")
 	flag.StringVar(&probeAddr, "health-probe-bind-address", ":8081", "The address the probe endpoint binds to.")
@@ -113,6 +114,9 @@ func main() {
 		"Interval for syncing dashboards and datasources to the Perses API. At 0, only managed credentials sync periodically (every 5 minutes).")
 	flag.StringVar(&secretFileAllowedDirsFlag, common.SecretFileAllowedDirsFlag, "",
 		"Comma-separated list of absolute directory paths from which the operator is allowed to read credential or certificate files when SecretSource type is 'file'. If empty, file secret references read by the operator are disabled.")
+	flag.StringVar(&trustedInstanceNamespaces, common.TrustedInstanceNamespacesFlag, "",
+		"Comma-separated namespaces whose Perses instances may receive the operator's ServiceAccount token (spec.client.kubernetesAuth) "+
+			"and dashboards/datasources from other namespaces. Defaults to the operator's own namespace. Use \"*\" to trust all namespaces.")
 	opts := zap.Options{
 		Development: true,
 	}
@@ -246,7 +250,15 @@ func main() {
 	opMetrics := operatormetrics.NewMetrics()
 	reconciliationTracker := operatormetrics.NewReconciliationTracker(ctrlmetrics.Registry)
 
-	persesClientFactory := common.NewWithConfig(allowedSecretFileDirs...)
+	operatorNamespace := common.OperatorNamespace()
+	if operatorNamespace == "" && trustedInstanceNamespaces == "" {
+		setupLog.Info("WARNING: cannot determine the operator namespace and --" + common.TrustedInstanceNamespacesFlag +
+			" is not set; no Perses instance will receive the operator's ServiceAccount token or resources from other namespaces")
+	}
+	instanceTrust := common.ParseInstanceTrust(trustedInstanceNamespaces, operatorNamespace)
+	setupLog.Info("trusted Perses instance namespaces", "namespaces", instanceTrust.String())
+
+	persesClientFactory := common.NewWithConfig(instanceTrust, allowedSecretFileDirs...)
 
 	if err = (&persescontroller.PersesReconciler{
 		Client:                 mgr.GetClient(),
@@ -274,6 +286,7 @@ func main() {
 		ReconciliationTracker: reconciliationTracker,
 		ClientFactory:         persesClientFactory,
 		SyncInterval:          resourceSyncInterval,
+		InstanceTrust:         instanceTrust,
 	}).SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "unable to create controller", "controller", "PersesDashboard")
 		os.Exit(1)
@@ -288,6 +301,7 @@ func main() {
 		ClientFactory:         persesClientFactory,
 		SyncInterval:          resourceSyncInterval,
 		AllowedSecretFileDirs: allowedSecretFileDirs,
+		InstanceTrust:         instanceTrust,
 	}).SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "unable to create controller", "controller", "PersesDatasource")
 		os.Exit(1)
@@ -302,6 +316,7 @@ func main() {
 		ClientFactory:         persesClientFactory,
 		SyncInterval:          resourceSyncInterval,
 		AllowedSecretFileDirs: allowedSecretFileDirs,
+		InstanceTrust:         instanceTrust,
 	}).SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "unable to create controller", "controller", "PersesGlobalDatasource")
 		os.Exit(1)

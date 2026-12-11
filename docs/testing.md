@@ -92,7 +92,7 @@ test/e2e/
 ├── dashboard-api-drift/    # Recreate dashboard deleted from Perses API (periodic sync)
 ├── dashboard-tags/         # Dashboard tag annotation sync
 ├── encryption-key-replay/  # Credential recovery after key changes and API-secret deletion
-├── global-datasource/      # Global datasource sync
+├── global-datasource/      # Global datasource sync to trusted instances only
 ├── multi-instance-sync/    # Dashboard/datasource sync across instances
 ├── namespace-isolation/    # Namespace-scoped resource isolation
 ├── perses-deployment/      # database.sql → Deployment
@@ -100,7 +100,8 @@ test/e2e/
 ├── perses-oauth-tls/       # Native OAuth with distinct API/token TLS hostnames
 ├── perses-statefulset/     # database.file → StatefulSet with PVC
 ├── perses-volumes/         # Custom volumes and volume mounts
-└── resource-update/        # Update existing resources and assert reconciliation
+├── resource-update/        # Update existing resources and assert reconciliation
+└── trusted-instances/      # kubernetesAuth and cross-namespace sync limited to trusted namespaces
 ```
 
 - To add a new test case, create a directory under `test/e2e/`.

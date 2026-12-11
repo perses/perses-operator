@@ -903,6 +903,7 @@ var _ = Describe("Dashboard controller", Ordered, func() {
 				APIReader:     k8sClient,
 				Scheme:        k8sClient.Scheme(),
 				ClientFactory: common.NewWithClient(mockPersesClient),
+				InstanceTrust: common.NewInstanceTrust([]string{common.TrustAllNamespaces}),
 			}
 
 			_, err = dashboardReconciler.Reconcile(ctx, reconcile.Request{

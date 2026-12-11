@@ -235,7 +235,10 @@ func TestManagedSecretReplayInterval(t *testing.T) {
 			require.NoError(t, err)
 			unselected := &v1alpha2.Perses{ObjectMeta: metav1.ObjectMeta{Name: "unselected", Namespace: "test"}}
 			kube := fake.NewClientBuilder().WithScheme(scheme).WithStatusSubresource(ds).WithObjects(p, sts, pod, ds, source, unselected).Build()
-			r := &PersesGlobalDatasourceReconciler{Client: kube, APIReader: kube, ClientFactory: common.NewWithClient(v1.NewWithClient(rest)), SyncInterval: tc.interval}
+			r := &PersesGlobalDatasourceReconciler{
+				Client: kube, APIReader: kube, ClientFactory: common.NewWithClient(v1.NewWithClient(rest)),
+				InstanceTrust: common.NewInstanceTrust([]string{p.Namespace}), SyncInterval: tc.interval,
+			}
 			result, err := r.Reconcile(ctx, ctrl.Request{NamespacedName: client.ObjectKeyFromObject(ds)})
 			require.NoError(t, err)
 			require.Equal(t, tc.want, result.RequeueAfter)
@@ -265,7 +268,10 @@ func TestManagedSecretReplayReadinessAndRetry(t *testing.T) {
 	require.NoError(t, json.Unmarshal([]byte(`{"plugin":{"kind":"Prometheus","spec":{"directUrl":"http://example.com"}}}`), &ds.Spec.Config.Spec))
 	ds.Spec.Client = &v1alpha2.Client{BasicAuth: &v1alpha2.BasicAuth{}}
 	kube := fake.NewClientBuilder().WithScheme(scheme).WithStatusSubresource(ds).WithObjects(p, ds).Build()
-	r := &PersesGlobalDatasourceReconciler{Client: kube, APIReader: kube, SyncInterval: 0}
+	r := &PersesGlobalDatasourceReconciler{
+		Client: kube, APIReader: kube, SyncInterval: 0,
+		InstanceTrust: common.NewInstanceTrust([]string{p.Namespace}),
+	}
 	result, err := r.Reconcile(context.Background(), ctrl.Request{NamespacedName: client.ObjectKeyFromObject(ds)})
 	require.NoError(t, err)
 	require.Equal(t, 5*time.Second, result.RequeueAfter)
