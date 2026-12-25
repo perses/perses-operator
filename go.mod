@@ -1,6 +1,6 @@
 module github.com/perses/perses-operator
 
-go 1.27.3
+go 1.27.5
 
 require (
 	github.com/brunoga/deep v1.3.1
@@ -10,7 +10,7 @@ require (
 	github.com/openshift/controller-runtime-common v0.0.0-20261026124434-bdfc411d93cd
 	github.com/openshift/library-go v0.0.0-20261028054900-dbcad7febe41
 	github.com/perses/common v0.35.0
-	github.com/perses/perses v0.55.1
+	github.com/perses/perses v0.55.2
 	github.com/perses/spec v0.3.0
 	github.com/prometheus/client_golang v1.25.0
 	github.com/prometheus/promu v0.21.0
