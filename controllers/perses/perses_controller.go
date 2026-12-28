@@ -384,6 +384,17 @@ func (r *PersesReconciler) reconcileProvisioning(ctx context.Context, req ctrl.R
 		err := r.APIReader.Get(ctx, secretName, actualSecret)
 		if err != nil {
 			log.WithError(err).Errorf("Failed to get provisioning secret %s", secretName.String())
+			_, statusErr := r.updatePersesStatus(ctx, req, func(p *v1alpha2.Perses) {
+				meta.SetStatusCondition(&p.Status.Conditions, metav1.Condition{
+					Type:    common.TypeDegradedPerses,
+					Status:  metav1.ConditionTrue,
+					Reason:  "ProvisioningSecretUnavailable",
+					Message: fmt.Sprintf("Failed to get provisioning secret %s: %v", secretName.String(), err),
+				})
+			})
+			if statusErr != nil {
+				return subreconciler.RequeueWithError(statusErr)
+			}
 			return subreconciler.RequeueWithError(err)
 		}
 		secretVersionMap[secretRef.Name] = actualSecret.ResourceVersion
