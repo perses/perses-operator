@@ -1,0 +1,9 @@
+apiVersion: kuttl.dev/v1beta1
+kind: TestAssert
+timeout: 240
+commands:
+  - script: kubectl get persesdatasource own-namespace-ds -n "$NAMESPACE" -o jsonpath='{.status.conditions[?(@.type=="Available")].reason}' | grep -qx Reconciled
+  - script: kubectl get persesdatasource cross-namespace-ds -n "$NAMESPACE" -o jsonpath='{.status.conditions[?(@.type=="Degraded")].reason}' | grep -qx InvalidConfiguration
+  - script: kubectl get persesdatasource cross-namespace-ds -n "$NAMESPACE" -o jsonpath='{.status.conditions[?(@.type=="Degraded")].message}' | grep -q 'cross-namespace reference to namespace "perses-test-secret-owner" is not allowed'
+  - script: kubectl get persesdashboard xns-tls-dashboard -n "$NAMESPACE" -o jsonpath='{.status.conditions[?(@.type=="Degraded")].reason}' | grep -qx PersesConnectionFailed
+  - script: kubectl get persesdashboard xns-tls-dashboard -n "$NAMESPACE" -o jsonpath='{.status.conditions[?(@.type=="Degraded")].message}' | grep -q 'cross-namespace reference to namespace "perses-test-secret-owner" is not allowed'

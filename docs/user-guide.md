@@ -334,7 +334,7 @@ spec:
     basicAuth:
       type: secret
       name: k8s-basicauth-secret-name
-      namespace: optional-namespacename # if the secret resides in another namespace
+      namespace: monitoring # must be the PersesDatasource's own namespace
       username: "actual-username"
       passwordPath: "password-key-in-secret" # or an actual path if type is `file`
     oauth:
@@ -364,6 +364,13 @@ spec:
 
 > [!NOTE]
 > The `basicAuth` and `oauth` fields are mutually exclusive.
+
+> [!IMPORTANT]
+> Secrets and ConfigMaps referenced with `type: secret` or `type: configmap` must be in the same
+> namespace as the `PersesDatasource` or `Perses` resource. The operator rejects references to other
+> namespaces and marks the resource as degraded with reason `InvalidConfiguration`.
+> `PersesGlobalDatasource` is cluster-scoped and may reference any namespace, so granting `create` or
+> `update` on `persesglobaldatasources` lets a user read any Secret in the cluster through the operator.
 
 ### Secret files
 

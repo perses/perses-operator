@@ -71,7 +71,29 @@ func TestGetBasicAuthData(t *testing.T) {
 		assert.Equal(t, "cm-password", password)
 	})
 
-	t.Run("respects namespace override", func(t *testing.T) {
+	t.Run("accepts explicit reference to own namespace", func(t *testing.T) {
+		secret := &corev1.Secret{
+			ObjectMeta: metav1.ObjectMeta{Name: "my-secret", Namespace: "default"},
+			Data:       map[string][]byte{"password": []byte("s3cret")},
+		}
+		reader := fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(secret).Build()
+
+		basicAuth := &v1alpha2.BasicAuth{
+			SecretSource: v1alpha2.SecretSource{
+				Type:      v1alpha2.SecretSourceTypeSecret,
+				Name:      ptr.To("my-secret"),
+				Namespace: ptr.To("default"),
+			},
+			Username:     "admin",
+			PasswordPath: "password",
+		}
+
+		password, err := GetBasicAuthData(ctx, reader, "default", "test-ds", basicAuth)
+		require.NoError(t, err)
+		assert.Equal(t, "s3cret", password)
+	})
+
+	t.Run("rejects Secret in another namespace", func(t *testing.T) {
 		secret := &corev1.Secret{
 			ObjectMeta: metav1.ObjectMeta{Name: "my-secret", Namespace: "other-ns"},
 			Data:       map[string][]byte{"password": []byte("cross-ns")},
@@ -89,8 +111,30 @@ func TestGetBasicAuthData(t *testing.T) {
 		}
 
 		password, err := GetBasicAuthData(ctx, reader, "default", "test-ds", basicAuth)
-		require.NoError(t, err)
-		assert.Equal(t, "cross-ns", password)
+		require.ErrorContains(t, err, "cross-namespace")
+		assert.Empty(t, password)
+	})
+
+	t.Run("rejects ConfigMap in another namespace", func(t *testing.T) {
+		cm := &corev1.ConfigMap{
+			ObjectMeta: metav1.ObjectMeta{Name: "my-cm", Namespace: "other-ns"},
+			Data:       map[string]string{"password": "cross-ns"},
+		}
+		reader := fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(cm).Build()
+
+		basicAuth := &v1alpha2.BasicAuth{
+			SecretSource: v1alpha2.SecretSource{
+				Type:      v1alpha2.SecretSourceTypeConfigMap,
+				Name:      ptr.To("my-cm"),
+				Namespace: ptr.To("other-ns"),
+			},
+			Username:     "admin",
+			PasswordPath: "password",
+		}
+
+		password, err := GetBasicAuthData(ctx, reader, "default", "test-ds", basicAuth)
+		require.ErrorContains(t, err, "cross-namespace")
+		assert.Empty(t, password)
 	})
 
 	t.Run("returns error when secret not found", func(t *testing.T) {
@@ -216,6 +260,33 @@ func TestGetOAuthData(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, "cm-client-id", clientID)
 		assert.Equal(t, "cm-client-secret", clientSecret)
+	})
+
+	t.Run("rejects Secret in another namespace", func(t *testing.T) {
+		secret := &corev1.Secret{
+			ObjectMeta: metav1.ObjectMeta{Name: "oauth-secret", Namespace: "other-ns"},
+			Data: map[string][]byte{
+				"client-id":     []byte("my-client-id"),
+				"client-secret": []byte("my-client-secret"),
+			},
+		}
+		reader := fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(secret).Build()
+
+		oauth := &v1alpha2.OAuth{
+			SecretSource: v1alpha2.SecretSource{
+				Type:      v1alpha2.SecretSourceTypeSecret,
+				Name:      ptr.To("oauth-secret"),
+				Namespace: ptr.To("other-ns"),
+			},
+			ClientIDPath:     ptr.To("client-id"),
+			ClientSecretPath: ptr.To("client-secret"),
+			TokenURL:         "https://auth.example.com/token",
+		}
+
+		clientID, clientSecret, err := GetOAuthData(ctx, reader, "default", "test-ds", oauth)
+		require.ErrorContains(t, err, "cross-namespace")
+		assert.Empty(t, clientID)
+		assert.Empty(t, clientSecret)
 	})
 
 	t.Run("returns error when secret not found", func(t *testing.T) {
@@ -386,6 +457,32 @@ func TestGetTLSCertData(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, "cm-cert-data", certData)
 		assert.Equal(t, "cm-key-data", keyData)
+	})
+
+	t.Run("rejects Secret in another namespace", func(t *testing.T) {
+		secret := &corev1.Secret{
+			ObjectMeta: metav1.ObjectMeta{Name: "tls-secret", Namespace: "other-ns"},
+			Data: map[string][]byte{
+				"tls.crt": []byte("cert-data"),
+				"tls.key": []byte("key-data"),
+			},
+		}
+		reader := fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(secret).Build()
+
+		cert := &v1alpha2.Certificate{
+			SecretSource: v1alpha2.SecretSource{
+				Type:      v1alpha2.SecretSourceTypeSecret,
+				Name:      ptr.To("tls-secret"),
+				Namespace: ptr.To("other-ns"),
+			},
+			CertPath:       "tls.crt",
+			PrivateKeyPath: ptr.To("tls.key"),
+		}
+
+		certData, keyData, err := GetTLSCertData(ctx, reader, "default", "test-ds", cert)
+		require.ErrorContains(t, err, "cross-namespace")
+		assert.Empty(t, certData)
+		assert.Empty(t, keyData)
 	})
 
 	t.Run("returns error when secret not found", func(t *testing.T) {

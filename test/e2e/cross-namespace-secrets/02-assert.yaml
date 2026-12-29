@@ -1,0 +1,32 @@
+apiVersion: kuttl.dev/v1beta1
+kind: TestAssert
+timeout: 120
+commands:
+  - script: |
+      set -eu
+      kubectl port-forward -n "$NAMESPACE" svc/perses-xns 18097:8080 &
+      PF_PID=$!
+      trap 'kill "$PF_PID" 2>/dev/null || true' EXIT
+      API="http://localhost:18097/api/v1/projects/$NAMESPACE"
+
+      # The control resources prove the API is reachable, so the 404s below are meaningful.
+      for i in $(seq 1 30); do
+        if curl -sf --max-time 5 "$API/secrets/own-namespace-ds-secret" >/dev/null &&
+           curl -sf --max-time 5 "$API/datasources/own-namespace-ds" >/dev/null; then
+          break
+        fi
+        if [ "$i" -eq 30 ]; then
+          echo "FAIL: own-namespace-ds or its Perses secret was not synced"
+          exit 1
+        fi
+        sleep 2
+      done
+
+      for path in secrets/cross-namespace-ds-secret datasources/cross-namespace-ds; do
+        CODE=$(curl -s --max-time 5 -o /dev/null -w '%{http_code}' "$API/$path")
+        test "$CODE" = 404 || {
+          echo "FAIL: expected 404 for $path, got $CODE"
+          exit 1
+        }
+      done
+      echo "Cross-namespace Secret was not copied into Perses"

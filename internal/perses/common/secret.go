@@ -30,6 +30,13 @@ func HasSecretConfig(c *v1alpha2.Client) bool {
 	return c != nil && (c.TLS != nil && c.TLS.Enable != nil && *c.TLS.Enable || c.BasicAuth != nil || c.OAuth != nil)
 }
 
+func resolveSourceNamespace(namespace string, ref *string) (string, error) {
+	if ref == nil || *ref == "" || *ref == namespace {
+		return namespace, nil
+	}
+	return "", fmt.Errorf("cross-namespace reference to namespace %q is not allowed: the Secret or ConfigMap must be in namespace %q", *ref, namespace)
+}
+
 // GetBasicAuthData get basic auth from a BasicAuth resource
 func GetBasicAuthData(ctx context.Context, client client.Reader, namespace string, name string, basicAuth *v1alpha2.BasicAuth) (string, error) {
 	var passwordData string
@@ -39,8 +46,9 @@ func GetBasicAuthData(ctx context.Context, client client.Reader, namespace strin
 			return "", fmt.Errorf("no name found for basic auth: %s with type: %s", basicAuth.Username, basicAuth.Type)
 		}
 
-		if basicAuth.Namespace != nil && len(*basicAuth.Namespace) != 0 {
-			namespace = *basicAuth.Namespace
+		namespace, err := resolveSourceNamespace(namespace, basicAuth.Namespace)
+		if err != nil {
+			return "", err
 		}
 
 		switch basicAuth.Type {
@@ -89,8 +97,9 @@ func GetOAuthData(ctx context.Context, client client.Reader, namespace string, n
 			return "", "", fmt.Errorf("no name found for oauth: %s with type: %s", clientIDPath, oauth.Type)
 		}
 
-		if oauth.Namespace != nil && len(*oauth.Namespace) != 0 {
-			namespace = *oauth.Namespace
+		namespace, err := resolveSourceNamespace(namespace, oauth.Namespace)
+		if err != nil {
+			return "", "", err
 		}
 
 		switch oauth.Type {
@@ -157,8 +166,9 @@ func GetTLSCertData(ctx context.Context, client client.Reader, namespace string,
 			return "", "", fmt.Errorf("no name found for tls certificate: %s with type: %s", cert.CertPath, cert.Type)
 		}
 
-		if cert.Namespace != nil && len(*cert.Namespace) != 0 {
-			namespace = *cert.Namespace
+		namespace, err := resolveSourceNamespace(namespace, cert.Namespace)
+		if err != nil {
+			return "", "", err
 		}
 
 		switch cert.Type {

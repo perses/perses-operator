@@ -1,0 +1,98 @@
+apiVersion: kuttl.dev/v1beta1
+kind: TestStep
+commands:
+  - script: |
+      set -eu
+      kubectl apply -n "$NAMESPACE" -f - <<EOF
+      # Control: an explicit reference to the datasource's own namespace is allowed.
+      apiVersion: perses.dev/v1alpha2
+      kind: PersesDatasource
+      metadata:
+        name: own-namespace-ds
+      spec:
+        instanceSelector:
+          matchLabels:
+            test.perses.dev/instance: cross-namespace-secrets
+        config:
+          default: false
+          plugin:
+            kind: PrometheusDatasource
+            spec:
+              directUrl: http://prometheus.invalid:9090
+        client:
+          basicAuth:
+            type: secret
+            name: tenant-credentials
+            namespace: $NAMESPACE
+            username: tenant-user
+            passwordPath: password
+      ---
+      # Must be rejected: copying this Secret into Perses would expose it
+      # through the datasource proxy.
+      apiVersion: perses.dev/v1alpha2
+      kind: PersesDatasource
+      metadata:
+        name: cross-namespace-ds
+      spec:
+        instanceSelector:
+          matchLabels:
+            test.perses.dev/instance: cross-namespace-secrets
+        config:
+          default: false
+          plugin:
+            kind: PrometheusDatasource
+            spec:
+              directUrl: http://prometheus.invalid:9090
+        client:
+          basicAuth:
+            type: secret
+            name: owner-credentials
+            namespace: perses-test-secret-owner
+            username: owner-user
+            passwordPath: password
+      ---
+      # Must be rejected: the operator itself would load this CA certificate
+      # from another namespace to build its Perses client.
+      apiVersion: perses.dev/v1alpha2
+      kind: Perses
+      metadata:
+        name: perses-xns-tls
+        labels:
+          test.perses.dev/instance: cross-namespace-tls
+      spec:
+        containerPort: 8080
+        storage:
+          emptyDir: {}
+        config:
+          database:
+            file:
+              folder: /perses
+              extension: yaml
+        resources:
+          requests:
+            memory: 128Mi
+        client:
+          tls:
+            enable: true
+            caCert:
+              type: secret
+              name: owner-credentials
+              namespace: perses-test-secret-owner
+              certPath: ca.crt
+      ---
+      # Syncing this dashboard makes the operator build a client for perses-xns-tls.
+      apiVersion: perses.dev/v1alpha2
+      kind: PersesDashboard
+      metadata:
+        name: xns-tls-dashboard
+      spec:
+        instanceSelector:
+          matchLabels:
+            test.perses.dev/instance: cross-namespace-tls
+        config:
+          display:
+            name: Cross-namespace TLS
+          duration: 5m
+          panels: {}
+          layouts: []
+      EOF
