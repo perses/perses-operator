@@ -24,11 +24,11 @@ if [[ $# -gt 0 && $1 != --* ]]; then
 	shift
 fi
 
-excludes=()
+find_args=("${src_dir}" -name '*.yaml' ! -name 'kustomization.yaml')
 while [[ $# -gt 0 ]]; do
 	case $1 in
 	--exclude)
-		excludes+=("$2")
+		find_args+=(! -name "$2")
 		shift 2
 		;;
 	*)
@@ -45,11 +45,6 @@ fi
 
 out_dir="$(pwd)/jsonnet/generated"
 mkdir -p "${out_dir}"
-
-find_args=("${src_dir}" -name '*.yaml' ! -name 'kustomization.yaml')
-for name in "${excludes[@]}"; do
-	find_args+=(! -name "${name}")
-done
 
 find "${find_args[@]}" -print0 | while IFS= read -r -d '' file; do
 	filename=$(basename "${file}" .yaml)

@@ -1975,7 +1975,7 @@
                                 "type": "string"
                               },
                               "disable_sign_up": {
-                                "description": "DisableSignUp deactivates the Sign-up page in the UI.\nIt also disables the endpoint that gives the possibility to create a user.",
+                                "description": "DisableSignUp deactivates the Sign-up page in the UI.\nIt also disables the endpoint that gives the possibility to create a user.\nIt is forced to true when the authentication is enabled without the native provider.",
                                 "type": "boolean"
                               },
                               "providers": {
@@ -5319,7 +5319,7 @@
                                 "type": "string"
                               },
                               "disable_sign_up": {
-                                "description": "DisableSignUp deactivates the Sign-up page in the UI.\nIt also disables the endpoint that gives the possibility to create a user.",
+                                "description": "DisableSignUp deactivates the Sign-up page in the UI.\nIt also disables the endpoint that gives the possibility to create a user.\nIt is forced to true when the authentication is enabled without the native provider.",
                                 "type": "boolean"
                               },
                               "providers": {

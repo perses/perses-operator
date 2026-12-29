@@ -18,11 +18,10 @@ declare -r VERSION BUNDLE_GEN_FLAGS IMG
 set_csv_image_fields() {
 	local f="$1"
 	local img="$2"
-	local sed_inplace=(-i)
-	[[ "$(uname -s)" == "Darwin" ]] && sed_inplace=(-i '')
-
-	sed "${sed_inplace[@]}" "s|^\([[:space:]]*\)containerImage:.*|\1containerImage: ${img}|" "$f"
-	sed "${sed_inplace[@]}" "s|^\([[:space:]]*\)image: docker.io/persesdev/perses-operator:.*|\1image: ${img}|" "$f"
+	sed -e "s|^\([[:space:]]*\)containerImage:.*|\1containerImage: ${img}|" \
+		-e "s|^\([[:space:]]*\)image: docker.io/persesdev/perses-operator:.*|\1image: ${img}|" \
+		"$f" >"$f.tmp"
+	mv "$f.tmp" "$f"
 }
 
 main() {
