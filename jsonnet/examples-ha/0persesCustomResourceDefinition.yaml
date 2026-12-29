@@ -1914,6 +1914,7 @@ spec:
                             description: |-
                               DisableSignUp deactivates the Sign-up page in the UI.
                               It also disables the endpoint that gives the possibility to create a user.
+                              It is forced to true when the authentication is enabled without the native provider.
                             type: boolean
                           providers:
                             description: Providers configure the different authentication providers
@@ -5017,6 +5018,7 @@ spec:
                             description: |-
                               DisableSignUp deactivates the Sign-up page in the UI.
                               It also disables the endpoint that gives the possibility to create a user.
+                              It is forced to true when the authentication is enabled without the native provider.
                             type: boolean
                           providers:
                             description: Providers configure the different authentication providers

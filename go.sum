@@ -265,8 +265,8 @@ github.com/pb33f/ordered-map/v2 v2.3.1 h1:5319HDO0aw4DA4gzi+zv4FXU9UlSs3xGZ40wcP
 github.com/pb33f/ordered-map/v2 v2.3.1/go.mod h1:qxFQgd0PkVUtOMCkTapqotNgzRhMPL7VvaHKbd1HnmQ=
 github.com/perses/common v0.35.0 h1:aWpKfTKdRoioewSynDA39OFnLIFKOKcrERMiPwreI3U=
 github.com/perses/common v0.35.0/go.mod h1:qvblm9vlJzNIC8bJiQhIiz50R89SzI1qrLSIZFIgXO8=
-github.com/perses/perses v0.55.1 h1:FuXS5KB1gT4OGx/GJS7u/UVhZ1aGqVlDRSjIzEaYXcY=
-github.com/perses/perses v0.55.1/go.mod h1:/8Ow2NFrG3ViGK0KgTau6L9a1WVLpB293oQ5x5Bhe50=
+github.com/perses/perses v0.55.2 h1:hs9oGtxvPAV4nkkexgdswTUl6m74ARIFE/ZPHxKUwZc=
+github.com/perses/perses v0.55.2/go.mod h1:gsF86snWFgWGwn/acOTw/BQdmXPyPimGWB09iHOesRU=
 github.com/perses/spec v0.3.0 h1:pAkpwX32lQpdz1YLmGmmAMItdgtuVDVrkAQfWEqX6ZI=
 github.com/perses/spec v0.3.0/go.mod h1:bbTvfdCprae8P4JHknL2VnIkLkTLXqV4stpOlZyxibo=
 github.com/pjbgf/sha1cd v0.6.0 h1:3WJ8Wz8gvDz29quX1OcEmkAlUg9diU4GxJHqs0/XiwU=
