@@ -4,12 +4,13 @@ timeout: 300
 commands:
   - script: |
       set -eu
-      kubectl rollout status -n "$NAMESPACE" deployment/credential-backend --timeout=90s
-      kubectl rollout status -n "$NAMESPACE" statefulset/perses-replay --timeout=120s
+      INSTANCE_NAMESPACE=perses-operator-system
+      kubectl rollout status -n "$INSTANCE_NAMESPACE" deployment/credential-backend --timeout=90s
+      kubectl rollout status -n "$INSTANCE_NAMESPACE" statefulset/perses-replay --timeout=120s
 
-      kubectl port-forward -n "$NAMESPACE" svc/credential-backend 18095:8080 &
+      kubectl port-forward -n "$INSTANCE_NAMESPACE" svc/credential-backend 18095:8080 &
       BACKEND_PID=$!
-      kubectl port-forward -n "$NAMESPACE" svc/perses-replay 18096:8080 &
+      kubectl port-forward -n "$INSTANCE_NAMESPACE" svc/perses-replay 18096:8080 &
       PERSES_PID=$!
       trap 'kill "$BACKEND_PID" "$PERSES_PID" 2>/dev/null || true' EXIT
 
@@ -79,9 +80,9 @@ commands:
             username: fixture-user
             passwordPath: password
       EOF
-      test "$(kubectl get secret -n "$NAMESPACE" perses-replay-encryption-key -o jsonpath='{.immutable}')" = true
-      KEY=$(kubectl get secret -n "$NAMESPACE" perses-replay-encryption-key -o jsonpath='{.data.encryption-key}')
-      KEY_SIZE=$(printf '%s' "$KEY" | kubectl exec -i -n "$NAMESPACE" deployment/credential-backend -- base64 -d | wc -c)
+      test "$(kubectl get secret -n "$INSTANCE_NAMESPACE" perses-replay-encryption-key -o jsonpath='{.immutable}')" = true
+      KEY=$(kubectl get secret -n "$INSTANCE_NAMESPACE" perses-replay-encryption-key -o jsonpath='{.data.encryption-key}')
+      KEY_SIZE=$(printf '%s' "$KEY" | kubectl exec -i -n "$INSTANCE_NAMESPACE" deployment/credential-backend -- base64 -d | wc -c)
       test "$KEY_SIZE" -eq 32
 
       for i in $(seq 1 50); do

@@ -103,7 +103,7 @@ func TestConfigFingerprint(t *testing.T) {
 }
 
 func TestForgetInstance(t *testing.T) {
-	factory := NewWithConfig()
+	factory := NewWithConfig(nil)
 
 	factory.cache["default/perses-1"] = map[string]clientCacheEntry{
 		"":         {fingerprint: "test-fp"},
@@ -135,7 +135,7 @@ func TestForgetInstance(t *testing.T) {
 }
 
 func TestCacheHitTTLExpiry(t *testing.T) {
-	factory := NewWithConfig()
+	factory := NewWithConfig(nil)
 	factory.ttl = 100 * time.Millisecond
 
 	factory.cache["default/perses-1"] = map[string]clientCacheEntry{
@@ -162,7 +162,7 @@ func TestCacheHitTTLExpiry(t *testing.T) {
 }
 
 func TestSweepExpiredEntries(t *testing.T) {
-	factory := NewWithConfig()
+	factory := NewWithConfig(nil)
 	factory.ttl = 50 * time.Millisecond
 
 	factory.cache["default/perses-1"] = map[string]clientCacheEntry{
@@ -204,7 +204,7 @@ func TestSweepExpiredEntries(t *testing.T) {
 }
 
 func TestSweepSkipsBeforeInterval(t *testing.T) {
-	factory := NewWithConfig()
+	factory := NewWithConfig(nil)
 	factory.ttl = 50 * time.Millisecond
 	factory.lastSweep = time.Now()
 
@@ -226,7 +226,7 @@ func TestSweepSkipsBeforeInterval(t *testing.T) {
 }
 
 func TestClientCacheConcurrency(t *testing.T) {
-	factory := NewWithConfig()
+	factory := NewWithConfig(nil)
 
 	var wg sync.WaitGroup
 	for i := range 10 {
@@ -315,7 +315,7 @@ func TestBuildClientWithOAuth(t *testing.T) {
 		},
 	}
 
-	factory := NewWithConfig()
+	factory := NewWithConfig(nil)
 	client, err := factory.buildClient(ctx, reader, perses)
 	require.NoError(t, err)
 	require.NotNil(t, client)
@@ -353,7 +353,7 @@ func TestBuildClientOAuthMissingSecret(t *testing.T) {
 		},
 	}
 
-	factory := NewWithConfig()
+	factory := NewWithConfig(nil)
 	_, err := factory.buildClient(ctx, reader, perses)
 	require.Error(t, err)
 }
@@ -754,7 +754,7 @@ func TestBuildClientErrorPaths(t *testing.T) {
 				builder = builder.WithRuntimeObjects(obj)
 			}
 			reader := builder.Build()
-			factory := NewWithConfig()
+			factory := NewWithConfig(nil)
 			_, err := factory.buildClient(ctx, reader, tt.perses)
 			require.Error(t, err)
 			if tt.errSubstr != "" {
@@ -766,13 +766,6 @@ func TestBuildClientErrorPaths(t *testing.T) {
 
 func TestBuildClientKubernetesAuthError(t *testing.T) {
 	ctx := context.Background()
-
-	// KubernetesAuth reads the service-account token from a fixed filesystem path.
-	// Outside a Kubernetes pod this file is absent and buildClient must surface
-	// the error.  When running inside a pod the file exists, so we skip that case.
-	if _, err := os.Stat(tokenPath); err == nil {
-		t.Skipf("skipping: service account token file %q exists in this environment", tokenPath)
-	}
 
 	reader := fake.NewClientBuilder().WithScheme(newScheme()).Build()
 	perses := persesv1alpha2.Perses{
@@ -791,10 +784,10 @@ func TestBuildClientKubernetesAuthError(t *testing.T) {
 		},
 	}
 
-	factory := NewWithConfig()
+	factory := NewWithConfig(NewInstanceTrust([]string{perses.Namespace}))
+	factory.tokenPath = filepath.Join(t.TempDir(), "missing-token")
 	_, err := factory.buildClient(ctx, reader, perses)
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "failed to read service account token")
+	require.ErrorContains(t, err, "failed to read service account token")
 }
 
 func TestBuildClientOAuthConfigMap(t *testing.T) {
@@ -828,7 +821,7 @@ func TestBuildClientOAuthConfigMap(t *testing.T) {
 		},
 	}
 
-	factory := NewWithConfig()
+	factory := NewWithConfig(nil)
 	cl, err := factory.buildClient(ctx, reader, perses)
 	require.NoError(t, err)
 	require.NotNil(t, cl)
@@ -875,7 +868,7 @@ func TestBuildClientOAuthFile(t *testing.T) {
 			},
 		}
 
-		factory := NewWithConfig()
+		factory := NewWithConfig(nil)
 		_, err := factory.buildClient(ctx, reader, perses)
 		require.Error(t, err)
 		assert.Contains(t, err.Error(), "file references in secrets are disabled")
@@ -899,7 +892,7 @@ func TestBuildClientOAuthFile(t *testing.T) {
 			},
 		}
 
-		factory := NewWithConfig(allowedDir)
+		factory := NewWithConfig(nil, allowedDir)
 		cl, err := factory.buildClient(ctx, reader, perses)
 		require.NoError(t, err)
 		require.NotNil(t, cl)
@@ -927,7 +920,7 @@ func TestBuildClientOAuthFile(t *testing.T) {
 			},
 		}
 
-		factory := NewWithConfig(allowedDir)
+		factory := NewWithConfig(nil, allowedDir)
 		_, err := factory.buildClient(ctx, reader, perses)
 		require.Error(t, err)
 		assert.Contains(t, err.Error(), "clientIDPath is required when OAuth type is file")
@@ -951,7 +944,7 @@ func TestBuildClientOAuthFile(t *testing.T) {
 			},
 		}
 
-		factory := NewWithConfig(allowedDir)
+		factory := NewWithConfig(nil, allowedDir)
 		_, err := factory.buildClient(ctx, reader, perses)
 		require.Error(t, err)
 		assert.Contains(t, err.Error(), "clientSecretPath is required when OAuth type is file")
@@ -975,7 +968,7 @@ func TestBuildClientOAuthFile(t *testing.T) {
 			},
 		}
 
-		factory := NewWithConfig(allowedDir)
+		factory := NewWithConfig(nil, allowedDir)
 		_, err := factory.buildClient(ctx, reader, perses)
 		require.Error(t, err)
 		assert.Contains(t, err.Error(), "invalid OAuth client ID file")
@@ -1099,7 +1092,7 @@ func TestBuildClientTLSFile(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			factory := NewWithConfig(tt.allowedDirs...)
+			factory := NewWithConfig(nil, tt.allowedDirs...)
 			cl, err := factory.buildClient(ctx, reader, persesWithClientTLS(tt.tls))
 			if tt.errSubstr != "" {
 				require.Error(t, err)
@@ -1136,7 +1129,7 @@ func TestBuildClientKubernetesAuthAndOAuthConflict(t *testing.T) {
 		},
 	}
 
-	factory := NewWithConfig()
+	factory := NewWithConfig(nil)
 	_, err := factory.buildClient(ctx, reader, perses)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "mutually exclusive")
@@ -1279,7 +1272,7 @@ func TestCreateClientsForAllPods(t *testing.T) {
 			readyPod("not-ready", "10.0.0.4", corev1.PodRunning, false),
 		).Build()
 
-		clients, err := NewWithConfig().CreateClientsForAllPods(ctx, reader, perses)
+		clients, err := NewWithConfig(nil).CreateClientsForAllPods(ctx, reader, perses)
 		require.NoError(t, err)
 		require.Len(t, clients, 2, "only the two running, IP-assigned, ready pods should yield clients")
 
@@ -1298,7 +1291,7 @@ func TestCreateClientsForAllPods(t *testing.T) {
 			readyPod("not-ready", "10.0.0.4", corev1.PodRunning, false),
 		).Build()
 
-		clients, err := NewWithConfig().CreateClientsForAllPods(ctx, reader, perses)
+		clients, err := NewWithConfig(nil).CreateClientsForAllPods(ctx, reader, perses)
 		require.Error(t, err)
 		assert.ErrorIs(t, err, ErrNoReadyPods, "callers rely on errors.Is to treat this as a soft condition")
 		assert.Contains(t, err.Error(), "no ready pods found")
@@ -1310,7 +1303,7 @@ func TestCreateClientsForAllPods(t *testing.T) {
 			readyPod("ready-v6", "fd00::1", corev1.PodRunning, true),
 		).Build()
 
-		clients, err := NewWithConfig().CreateClientsForAllPods(ctx, reader, perses)
+		clients, err := NewWithConfig(nil).CreateClientsForAllPods(ctx, reader, perses)
 		require.NoError(t, err)
 		require.Len(t, clients, 1)
 		assert.Equal(t, "http://[fd00::1]:8080", clients[0].RESTClient().BaseURL.String())
@@ -1324,7 +1317,7 @@ func TestCreateClientsForAllPods(t *testing.T) {
 			readyPod("ready-1", "10.0.0.1", corev1.PodRunning, true),
 		).Build()
 
-		clients, err := NewWithConfig().CreateClientsForAllPods(ctx, reader, tlsPerses)
+		clients, err := NewWithConfig(nil).CreateClientsForAllPods(ctx, reader, tlsPerses)
 		require.NoError(t, err)
 		require.Len(t, clients, 1)
 
@@ -1342,7 +1335,7 @@ func TestCreateClientsForAllPods(t *testing.T) {
 
 		reader := fake.NewClientBuilder().WithScheme(newScheme()).Build()
 
-		clients, err := NewWithConfig().CreateClientsForAllPods(ctx, reader, sqlPerses)
+		clients, err := NewWithConfig(nil).CreateClientsForAllPods(ctx, reader, sqlPerses)
 		require.NoError(t, err)
 		require.Len(t, clients, 1)
 		assert.Equal(t, "http://perses-1.default.svc.cluster.local:8080", clients[0].RESTClient().BaseURL.String())
@@ -1357,7 +1350,7 @@ func TestCreateClientsForAllPods(t *testing.T) {
 
 		reader := fake.NewClientBuilder().WithScheme(newScheme()).Build()
 
-		clients, err := NewWithConfig().CreateClientsForAllPods(ctx, reader, perses)
+		clients, err := NewWithConfig(nil).CreateClientsForAllPods(ctx, reader, perses)
 		require.NoError(t, err)
 		require.Len(t, clients, 1)
 		assert.Equal(t, "http://perses.example:8080", clients[0].RESTClient().BaseURL.String())
@@ -1369,7 +1362,7 @@ func TestCreateClientsForAllPods(t *testing.T) {
 			readyPod("ready-2", "10.0.0.2", corev1.PodRunning, true),
 		).Build()
 
-		factory := NewWithConfig()
+		factory := NewWithConfig(nil)
 
 		first, err := factory.CreateClientsForAllPods(ctx, reader, perses)
 		require.NoError(t, err)

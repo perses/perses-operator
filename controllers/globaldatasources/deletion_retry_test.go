@@ -101,7 +101,10 @@ func (f *deletionFixture) requestLog() []string {
 }
 
 func (f *deletionFixture) reconcile() (ctrl.Result, error) {
-	r := &PersesGlobalDatasourceReconciler{Client: f.kube, APIReader: f.reader, ClientFactory: common.NewWithConfig()}
+	r := &PersesGlobalDatasourceReconciler{
+		Client: f.kube, APIReader: f.reader, ClientFactory: common.NewWithConfig(nil),
+		InstanceTrust: common.NewInstanceTrust([]string{f.pod.Namespace}),
+	}
 	return r.Reconcile(context.Background(), ctrl.Request{NamespacedName: client.ObjectKey{Name: "example"}})
 }
 

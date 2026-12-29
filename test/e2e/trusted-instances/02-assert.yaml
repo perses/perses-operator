@@ -1,0 +1,7 @@
+apiVersion: kuttl.dev/v1beta1
+kind: TestAssert
+timeout: 120
+commands:
+  - command: kubectl wait --for=delete perses/perses-k8s-auth -n $NAMESPACE --timeout=60s
+  - command: kubectl wait --for=delete perses/perses-a -n $NAMESPACE --timeout=60s
+  - command: kubectl wait --for=delete namespace/perses-test-trust-b --timeout=60s

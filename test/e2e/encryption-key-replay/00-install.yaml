@@ -9,6 +9,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: credential-backend
+  namespace: perses-operator-system
 data:
   httpd.conf: |
     /:fixture-user:fixture-password
@@ -19,6 +20,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: credential-backend
+  namespace: perses-operator-system
 spec:
   replicas: 1
   selector:
@@ -52,6 +54,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: credential-backend
+  namespace: perses-operator-system
 spec:
   selector:
     app: credential-backend
@@ -63,6 +66,8 @@ apiVersion: perses.dev/v1alpha2
 kind: Perses
 metadata:
   name: perses-replay
+  # Global datasources only sync to trusted instances.
+  namespace: perses-operator-system
   labels:
     test.perses.dev/instance: encryption-replay
 spec:

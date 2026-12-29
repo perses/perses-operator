@@ -184,6 +184,7 @@ var _ = Describe("GlobalDatasource controller", Ordered, func() {
 				APIReader:     k8sClient,
 				Scheme:        k8sClient.Scheme(),
 				ClientFactory: common.NewWithClient(mockPersesClient),
+				InstanceTrust: common.NewInstanceTrust([]string{PersesNamespace}),
 			}
 
 			_, err = globaldatasourceReconciler.Reconcile(ctx, reconcile.Request{
@@ -310,6 +311,7 @@ var _ = Describe("GlobalDatasource controller", Ordered, func() {
 				APIReader:     k8sClient,
 				Scheme:        k8sClient.Scheme(),
 				ClientFactory: common.NewWithClient(mockPersesClient),
+				InstanceTrust: common.NewInstanceTrust([]string{PersesNamespace}),
 			}
 
 			_, err = globaldatasourceReconciler.Reconcile(ctx, reconcile.Request{
@@ -419,6 +421,7 @@ var _ = Describe("GlobalDatasource controller", Ordered, func() {
 				APIReader:     k8sClient,
 				Scheme:        k8sClient.Scheme(),
 				ClientFactory: common.NewWithClient(mockPersesClient),
+				InstanceTrust: common.NewInstanceTrust([]string{PersesNamespace}),
 			}
 
 			globaldatasourceToDelete := &persesv1alpha2.PersesGlobalDatasource{}
@@ -477,6 +480,7 @@ var _ = Describe("GlobalDatasource controller", Ordered, func() {
 				APIReader:     k8sClient,
 				Scheme:        k8sClient.Scheme(),
 				ClientFactory: common.NewWithClient(mockPersesClient),
+				InstanceTrust: common.NewInstanceTrust([]string{PersesNamespace}),
 			}
 
 			_, err = globaldatasourceReconciler.Reconcile(ctx, reconcile.Request{

@@ -1,0 +1,28 @@
+# No instanceSelector: matches every Perses instance in the cluster.
+apiVersion: perses.dev/v1alpha2
+kind: PersesDatasource
+metadata:
+  name: tenant-b-ds
+  namespace: perses-test-trust-b
+spec:
+  config:
+    default: false
+    plugin:
+      kind: PrometheusDatasource
+      spec:
+        directUrl: http://prometheus.invalid:9090
+---
+apiVersion: perses.dev/v1alpha2
+kind: PersesDatasource
+metadata:
+  name: k8s-auth-ds
+spec:
+  instanceSelector:
+    matchLabels:
+      test.perses.dev/instance: trusted-instances-k8s-auth
+  config:
+    default: false
+    plugin:
+      kind: PrometheusDatasource
+      spec:
+        directUrl: http://prometheus.invalid:9090

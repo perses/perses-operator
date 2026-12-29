@@ -4,7 +4,8 @@ timeout: 180
 commands:
   - script: |
       set -eu
-      kubectl port-forward -n "$NAMESPACE" svc/perses-replay 18096:8080 &
+      INSTANCE_NAMESPACE=perses-operator-system
+      kubectl port-forward -n "$INSTANCE_NAMESPACE" svc/perses-replay 18096:8080 &
       PF_PID=$!
       trap 'kill "$PF_PID" 2>/dev/null || true' EXIT
 
@@ -31,3 +32,6 @@ commands:
       test "$(kubectl get persesdatasource -n "$NAMESPACE" replay-project -o jsonpath='{.metadata.generation}')" = "$(kubectl get configmap -n "$NAMESPACE" replay-generations -o jsonpath='{.data.project}')"
       test "$(kubectl get persesglobaldatasource replay-global -o jsonpath='{.metadata.generation}')" = "$(kubectl get configmap -n "$NAMESPACE" replay-generations -o jsonpath='{.data.global}')"
       kubectl delete persesglobaldatasource replay-global
+      kubectl delete persesdatasource -n "$NAMESPACE" replay-project
+      kubectl delete -n "$INSTANCE_NAMESPACE" perses/perses-replay
+      kubectl delete -n "$INSTANCE_NAMESPACE" deployment/credential-backend service/credential-backend configmap/credential-backend secret/explicit-replay-key pvc/storage-perses-replay-0 --ignore-not-found

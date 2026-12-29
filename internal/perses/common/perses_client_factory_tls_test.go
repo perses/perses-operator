@@ -214,7 +214,7 @@ func TestCreateClientsForAllPodsOAuthTLS(t *testing.T) {
 			perses, credentials := factoryTLSPerses(t, ca, api.URL, token.URL, tc.authStyle)
 			reader := fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(credentials,
 				readyPod("ready", "127.0.0.1", corev1.PodRunning, true)).Build()
-			factory := NewWithConfig()
+			factory := NewWithConfig(nil)
 			t.Cleanup(func() { factory.ForgetInstance("default/perses-1") })
 			clients, err := factory.CreateClientsForAllPods(t.Context(), reader, perses)
 			require.NoError(t, err)
@@ -310,7 +310,7 @@ func TestCreateClientsForAllPodsOAuthTLSServiceRoutes(t *testing.T) {
 				require.NoError(t, flag.Set(PersesServerURLFlag, api.URL+"/prefix"))
 				t.Cleanup(func() { _ = flag.Set(PersesServerURLFlag, previous) })
 			}
-			factory := NewWithConfig()
+			factory := NewWithConfig(nil)
 			t.Cleanup(func() { factory.ForgetInstance("default/perses-1") })
 			clients, err := factory.CreateClientsForAllPods(t.Context(), reader, perses)
 			require.NoError(t, err)
@@ -340,7 +340,7 @@ func TestCreateClientsForAllPodsTLSWithoutOAuth(t *testing.T) {
 	perses.Spec.Client.OAuth = nil
 	reader := fake.NewClientBuilder().WithScheme(newScheme()).WithObjects(credentials,
 		readyPod("ready", "127.0.0.1", corev1.PodRunning, true)).Build()
-	factory := NewWithConfig()
+	factory := NewWithConfig(nil)
 	t.Cleanup(func() { factory.ForgetInstance("default/perses-1") })
 	clients, err := factory.CreateClientsForAllPods(t.Context(), reader, perses)
 	require.NoError(t, err)

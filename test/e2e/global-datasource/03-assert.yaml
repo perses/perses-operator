@@ -3,7 +3,7 @@ kind: TestAssert
 timeout: 90
 commands:
   - script: |
-      kubectl port-forward -n $NAMESPACE svc/perses-gds-test 18090:8080 &
+      kubectl port-forward -n perses-operator-system svc/perses-gds-test 18090:8080 &
       PF_PID=$!
       trap "kill $PF_PID 2>/dev/null" EXIT
       sleep 3
@@ -16,3 +16,15 @@ commands:
         exit 1
       }
       echo "Global datasource e2e-global-datasource found in Perses instance"
+  # The selector also matches this instance, but it is outside the trusted namespaces.
+  - script: |
+      kubectl port-forward -n $NAMESPACE svc/perses-gds-untrusted 18091:8080 &
+      PF_PID=$!
+      trap "kill $PF_PID 2>/dev/null" EXIT
+      sleep 3
+      CODE=$(curl -s --max-time 5 -o /dev/null -w '%{http_code}' http://localhost:18091/api/v1/globaldatasources/e2e-global-datasource)
+      test "$CODE" = 404 || {
+        echo "FAIL: expected 404 from untrusted instance, got $CODE"
+        exit 1
+      }
+      echo "Global datasource was not synced to the untrusted Perses instance"

@@ -1,0 +1,68 @@
+# Only the operator namespace is trusted by default, so neither test namespace
+# may receive the operator's token or another namespace's resources.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: perses-test-trust-b
+---
+apiVersion: perses.dev/v1alpha2
+kind: Perses
+metadata:
+  name: perses-a
+  labels:
+    test.perses.dev/instance: trusted-instances
+spec:
+  containerPort: 8080
+  storage:
+    emptyDir: {}
+  config:
+    database:
+      file:
+        folder: /perses
+        extension: yaml
+  resources:
+    requests:
+      memory: 128Mi
+---
+apiVersion: perses.dev/v1alpha2
+kind: Perses
+metadata:
+  name: perses-b
+  namespace: perses-test-trust-b
+  labels:
+    test.perses.dev/instance: trusted-instances
+spec:
+  containerPort: 8080
+  storage:
+    emptyDir: {}
+  config:
+    database:
+      file:
+        folder: /perses
+        extension: yaml
+  resources:
+    requests:
+      memory: 128Mi
+---
+# Asks for the operator's ServiceAccount token outside a trusted namespace.
+apiVersion: perses.dev/v1alpha2
+kind: Perses
+metadata:
+  name: perses-k8s-auth
+  labels:
+    test.perses.dev/instance: trusted-instances-k8s-auth
+spec:
+  containerPort: 8080
+  storage:
+    emptyDir: {}
+  config:
+    database:
+      file:
+        folder: /perses
+        extension: yaml
+  resources:
+    requests:
+      memory: 128Mi
+  client:
+    kubernetesAuth:
+      enable: true

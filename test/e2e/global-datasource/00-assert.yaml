@@ -2,6 +2,7 @@ apiVersion: perses.dev/v1alpha2
 kind: Perses
 metadata:
   name: perses-gds-test
+  namespace: perses-operator-system
 status:
   conditions:
     - type: Available
@@ -15,13 +16,29 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: perses-gds-test-config
+  namespace: perses-operator-system
 ---
 apiVersion: v1
 kind: Service
 metadata:
   name: perses-gds-test
+  namespace: perses-operator-system
 ---
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
   name: perses-gds-test
+  namespace: perses-operator-system
+---
+apiVersion: perses.dev/v1alpha2
+kind: Perses
+metadata:
+  name: perses-gds-untrusted
+status:
+  conditions:
+    - type: Available
+      status: "True"
+      reason: Reconciled
+    - type: Degraded
+      status: "False"
+      reason: Reconciled

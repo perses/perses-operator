@@ -5,7 +5,7 @@ commands:
       set -eu
       kubectl get persesdatasource -n "$NAMESPACE" replay-project -o name
       kubectl get persesglobaldatasource replay-global -o name
-      kubectl port-forward -n "$NAMESPACE" svc/perses-replay 18096:8080 &
+      kubectl port-forward -n perses-operator-system svc/perses-replay 18096:8080 &
       PF_PID=$!
       trap 'kill "$PF_PID" 2>/dev/null || true' EXIT
       for i in $(seq 1 30); do
