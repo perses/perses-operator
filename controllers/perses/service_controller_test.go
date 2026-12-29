@@ -83,6 +83,41 @@ func TestCreatePersesService_SelectorUsesStableLabelsOnly(t *testing.T) {
 	}
 }
 
+func TestCreatePersesService_KeepsServiceAnnotationsOutOfTheSpec(t *testing.T) {
+	perses := &v1alpha2.Perses{
+		ObjectMeta: metav1.ObjectMeta{Name: "test", Namespace: "default"},
+		Spec: v1alpha2.PersesSpec{
+			Metadata: &v1alpha2.Metadata{
+				Annotations: map[string]string{"example.com/team": "observability"},
+			},
+			Service: &v1alpha2.PersesService{
+				Annotations: map[string]string{"external-dns.alpha.kubernetes.io/hostname": "perses.example.com"},
+			},
+		},
+	}
+
+	svc, err := newTestReconciler(t).createPersesService("test", perses)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	want := map[string]string{
+		"example.com/team":                          "observability",
+		"external-dns.alpha.kubernetes.io/hostname": "perses.example.com",
+	}
+	if !reflect.DeepEqual(svc.Annotations, want) {
+		t.Errorf("service annotations = %v, want %v", svc.Annotations, want)
+	}
+
+	// The ConfigMap and the pods are built from the same spec afterwards. A
+	// Service annotation left in it would end up on the pod template, and
+	// changing it would restart Perses.
+	want = map[string]string{"example.com/team": "observability"}
+	if !reflect.DeepEqual(perses.Spec.Metadata.Annotations, want) {
+		t.Errorf("spec.metadata.annotations = %v, want %v", perses.Spec.Metadata.Annotations, want)
+	}
+}
+
 func TestServiceNeedsUpdate_NoChange(t *testing.T) {
 	perses := &v1alpha2.Perses{
 		ObjectMeta: metav1.ObjectMeta{Name: "test", Namespace: "default"},
