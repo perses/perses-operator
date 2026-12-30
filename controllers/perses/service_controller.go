@@ -135,7 +135,7 @@ func (r *PersesReconciler) createPersesService(
 
 	annotations := map[string]string{}
 	if perses.Spec.Metadata != nil && perses.Spec.Metadata.Annotations != nil {
-		annotations = perses.Spec.Metadata.Annotations
+		annotations = maps.Clone(perses.Spec.Metadata.Annotations)
 	}
 
 	if perses.Spec.Service != nil && perses.Spec.Service.Annotations != nil {
